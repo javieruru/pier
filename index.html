@@ -1248,6 +1248,23 @@ function mangaPorDefecto(m){
 }
 
 /* ============================================================
+   SEGURIDAD
+   Todo texto de usuario (o de Firestore) se escapa antes de ir a innerHTML,
+   y los datos cargados se normalizan a sus tipos esperados.
+============================================================ */
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function num(v,def=0){const n=Number(v);return Number.isFinite(n)?n:def;}
+function colorSeguro(c){return /^#[0-9a-f]{6}$/i.test(c)?c:'#2878e8';}
+function normalizarBuque(d){
+  return {id:num(d.id),nombre:String(d.nombre??''),metros:num(d.metros),manga:num(d.manga)||35,
+    color:colorSeguro(d.color),orientacion:d.orientacion==='babor'?'babor':'estribor',
+    moves:num(d.moves),locked:d.locked===true,leftM:num(d.leftM),notas:String(d.notas??'')};
+}
+function normalizarCabo(c){
+  return {id:num(c.id),buqueId:num(c.buqueId),pctX:num(c.pctX),pctY:num(c.pctY),bitaNum:num(c.bitaNum)};
+}
+
+/* ============================================================
    COLORES
 ============================================================ */
 function randomPastel(){return hslToHex(Math.floor(Math.random()*360),62+Math.random()*18,48+Math.random()*14);}
@@ -1338,7 +1355,7 @@ function mostrarInfoBuque(obj, e){
     <div class="pif-row"><span class="pif-label">Orientación</span><span class="pif-value" style="font-size:10px">${proaLabel} &nbsp;·&nbsp; ${popaLabel}</span></div>
     <div class="pif-row"><span class="pif-label">Bitas</span><span class="pif-value highlight">${obj.bitaDesde} → ${obj.bitaHasta}</span></div>
     <div class="pif-row"><span class="pif-label">Estado</span><span class="pif-value ${obj.locked?'warn':''}">${obj.locked?'🔒 Bloqueado':'🔓 Libre'}</span></div>
-    ${obj.notas?`<div class="pif-divider"></div><div class="pif-row"><span class="pif-label">Nota</span><span class="pif-value" style="font-size:10px;line-height:1.5;white-space:normal">${obj.notas}</span></div>`:''}
+    ${obj.notas?`<div class="pif-divider"></div><div class="pif-row"><span class="pif-label">Nota</span><span class="pif-value" style="font-size:10px;line-height:1.5;white-space:normal">${esc(obj.notas)}</span></div>`:''}
     <div class="pif-divider"></div>
     <div class="pif-row"><span class="pif-label">Cabos</span><span class="pif-value" style="font-size:10px;line-height:1.6">${cabosStr}</span></div>
     <div class="pif-hint">Doble clic = editar · Ctrl+clic = amarrar</div>`;
@@ -1350,7 +1367,7 @@ function mostrarInfoBita(b){
   clearTimeout(pifTimer);
   const tipo=b.cap===250?'Reforzada':b.cap===150?'Estándar':'Liviana';
   const cabosBita=cabos.filter(c=>c.bitaNum===b.num);
-  const str=cabosBita.length===0?'Sin cabos':cabosBita.map(c=>{const bq=buques.find(b2=>b2.id===c.buqueId);return bq?bq.nombre:'?';}).join(', ');
+  const str=cabosBita.length===0?'Sin cabos':cabosBita.map(c=>{const bq=buques.find(b2=>b2.id===c.buqueId);return bq?esc(bq.nombre):'?';}).join(', ');
   pifIcon.textContent='⚓';
   pifTitulo.textContent=`Bita ${b.num}`;
   pifBody.innerHTML=`
@@ -1437,7 +1454,7 @@ function buildCasillas(){
 
 function buqueHTML(info){
   const grad=`linear-gradient(160deg,${info.color} 0%,${darken(info.color,22)} 100%)`;
-  const notaHTML=info.notas?`<div class="buque-nota">📝 ${info.notas}</div>`:'';
+  const notaHTML=info.notas?`<div class="buque-nota">📝 ${esc(info.notas)}</div>`:'';
   return `
     ${notaHTML}
     <div class="buque-casco" style="background:${grad}">
@@ -1445,7 +1462,7 @@ function buqueHTML(info){
       <div class="buque-puente"><div class="buque-puente-ventana"></div></div>
       <div class="buque-popa-line"></div>
       <div class="buque-texto">
-        <div class="buque-nombre">${info.nombre}</div>
+        <div class="buque-nombre">${esc(info.nombre)}</div>
         <div class="buque-metros">${info.metros}m · ${info.manga}m manga · ${info.moves||0} moves</div>
       </div>
     </div>
@@ -1499,7 +1516,7 @@ function cargarEstado(){
     if(!raw){actualizarTabla();return;}
     const data=JSON.parse(raw);
     if(cnt)idCounter=parseInt(cnt);
-    data.forEach(d=>{
+    data.map(normalizarBuque).forEach(d=>{
       const escala=getEscala(),alt=Math.max(30,Math.round((d.manga||35)*escala)),xPx=(d.leftM||0)*escala;
       const info={...d,manga:d.manga||35,moves:d.moves||0,x:xPx};
       const el=crearBuqueEl(info); el.style.height=alt+'px';
@@ -1514,7 +1531,7 @@ function cargarEstado(){
     if(rawC){
       const cd=JSON.parse(rawC);
       if(cntC) caboCounter=parseInt(cntC);
-      cd.forEach(c=>{
+      cd.map(normalizarCabo).forEach(c=>{
         const o=buques.find(b=>b.id===c.buqueId);
         if(!o) return;
         const id=c.id;
@@ -1559,7 +1576,7 @@ function iniciarDrag(obj){
 
   function mover(cx){
     if(!arras)return;
-    const escala=getEscala(),mp=MARGEN_BORDE_M*escala,zona=document.getElementById('zonaBuques');
+    const escala=getEscala(),mp=(window._MARGEN_BORDE_M??MARGEN_BORDE_M)*escala,zona=document.getElementById('zonaBuques');
     let newX=Math.max(mp,Math.min(startL+(cx-startX),zona.clientWidth-mp-el.offsetWidth));
     if(!hayColision(newX,el.offsetWidth,obj.id)){
       el.style.left=newX+'px'; obj.leftM=newX/escala;
@@ -1737,7 +1754,7 @@ function actualizarTabla(){
     tr.className='fila-buque';
     tr.innerHTML=`
       <td><span class="color-dot" style="background:${obj.color}"></span></td>
-      <td style="font-weight:700">${obj.nombre}</td>
+      <td style="font-weight:700">${esc(obj.nombre)}</td>
       <td>${obj.orientacion.charAt(0).toUpperCase()+obj.orientacion.slice(1)}</td>
       <td>${obj.metros} m</td>
       <td>${obj.manga} m</td>
@@ -1794,7 +1811,7 @@ function actualizarSidePanel(){
     row.innerHTML=`
       <div class="ship-row-color"></div>
       <div class="ship-row-info">
-        <div class="ship-row-name">${s.nombre}</div>
+        <div class="ship-row-name">${esc(s.nombre)}</div>
         <div class="ship-row-meta">
           <span><b>${s.metros}</b>m</span>
           <span><b>${s.manga}</b>m</span>
@@ -1891,6 +1908,7 @@ document.getElementById('searchInput')?.addEventListener('input',()=>actualizarS
 
   function abrir(){
     document.getElementById('inp-nombre').value='';document.getElementById('inp-metros').value='';document.getElementById('inp-manga').value='';
+    document.getElementById('inp-moves').value='';document.getElementById('inp-notas').value='';
     mangaTocada=false; colorRandom(); bandaVal='estribor';
     segBanda.querySelectorAll('.seg-btn').forEach((b,i)=>b.classList.toggle('active',i===0));
     overlay.style.display='block';modal.style.display='block';
@@ -1910,7 +1928,7 @@ document.getElementById('searchInput')?.addEventListener('input',()=>actualizarS
           color=document.getElementById('inp-color').value,
           moves=document.getElementById('inp-moves').value;
     if(!nombre){document.getElementById('inp-nombre').focus();mostrarToast('⚠ Ingresá el nombre');return;}
-    if(!metros||parseFloat(metros)<30){document.getElementById('inp-metros').focus();mostrarToast('⚠ Eslora mínima 30 m');return;}
+    if(!metros||parseFloat(metros)<70){document.getElementById('inp-metros').focus();mostrarToast('⚠ Eslora mínima 70 m');return;}
     if(!manga||parseFloat(manga)<8){document.getElementById('inp-manga').focus();mostrarToast('⚠ Manga mínima 8 m');return;}
     const notas=document.getElementById('inp-notas').value.trim();
     if(agregarBuque(nombre,metros,manga,color,bandaVal,moves,notas))cerrar();
@@ -1942,10 +1960,10 @@ function cerrarModalConfirmBanda(){
 
 function aplicarCambioBanda(){
   if(!pendienteBandaChange) return;
-  const {obj,nombre,metros,manga,color,banda,moves,newX,escala,ap,alt}=pendienteBandaChange;
+  const {obj,nombre,metros,manga,color,banda,moves,notas,newX,escala,ap,alt}=pendienteBandaChange;
   cabos.filter(c=>c.buqueId===obj.id).forEach(c=>{ c.puntoEl?.remove(); c.lineaEl?.remove(); });
   cabos=cabos.filter(c=>c.buqueId!==obj.id);
-  obj.nombre=nombre; obj.metros=metros; obj.manga=manga; obj.color=color; obj.orientacion=banda; obj.moves=moves; obj.leftM=newX/escala;
+  obj.nombre=nombre; obj.metros=metros; obj.manga=manga; obj.color=color; obj.orientacion=banda; obj.moves=moves; obj.notas=notas; obj.leftM=newX/escala;
   obj.el.className=`buque${banda==='babor'?' babor':''}${obj.locked?' locked':''}`;
   obj.el.style.width=ap+'px'; obj.el.style.height=alt+'px'; obj.el.style.left=newX+'px';
   obj.el.innerHTML=buqueHTML(obj);
@@ -1995,13 +2013,13 @@ function abrirModalEditar(obj){
     if(isNaN(metros)||metros<70){mostrarToast('⚠ Eslora mínima 70 m');return;}
     if(isNaN(manga)||manga<8){mostrarToast('⚠ Manga mínima 8 m');return;}
     const escala=getEscala(),ap=metros*escala,alt=Math.max(30,Math.round(manga*escala));
-    const zona=document.getElementById('zonaBuques'),mp=MARGEN_BORDE_M*escala;
+    const zona=document.getElementById('zonaBuques'),mp=(window._MARGEN_BORDE_M??MARGEN_BORDE_M)*escala;
     let newX=parseFloat(obj.el.style.left);
     if(hayColision(newX,ap,obj.id)){mostrarToast('⚠ No cabe con ese tamaño');return;}
     newX=Math.max(mp,Math.min(newX,zona.clientWidth-mp-ap));
     const cabosBuque=cabos.filter(c=>c.buqueId===obj.id);
     if(banda!==obj.orientacion&&cabosBuque.length>0){
-      pendienteBandaChange={obj,nombre:nombre.toUpperCase(),metros,manga,color,banda,moves,newX,escala,ap,alt};
+      pendienteBandaChange={obj,nombre:nombre.toUpperCase(),metros,manga,color,banda,moves,notas,newX,escala,ap,alt};
       cerrar();
       abrirModalConfirmBanda(cabosBuque.length);
       return;
@@ -2182,7 +2200,7 @@ function prepararPrintZone(){
     const tr=document.createElement('tr');
     tr.innerHTML=[
       `<td style="color:#888;font-size:9px">${i+1}</td>`,
-      `<td><span class="pz-color-dot" style="background:${obj.color}"></span><strong>${obj.nombre}</strong></td>`,
+      `<td><span class="pz-color-dot" style="background:${obj.color}"></span><strong>${esc(obj.nombre)}</strong></td>`,
       `<td style="display:${printConfig.banda?'':'none'}">${obj.orientacion.charAt(0).toUpperCase()+obj.orientacion.slice(1)}</td>`,
       `<td style="display:${printConfig.eslora?'':'none'}">${obj.metros} m</td>`,
       `<td style="display:${printConfig.manga?'':'none'}">${obj.manga} m</td>`,
@@ -2260,13 +2278,19 @@ window.addEventListener('message',(e)=>{
   if(d&&d.__tweaks){ applyTweaks(d.__tweaks); }
 });
 
+function mostrarSesionActiva(nombre){
+  const b=document.createElement('b');
+  b.textContent=nombre?`Sesión: ${nombre}`:'Sin sesión activa';
+  document.getElementById('statusSession').replaceChildren(b);
+}
+
 /* ============================================================
    API GLOBAL — usada por firebase.js
 ============================================================ */
 window.DockSim = {
   getSnapshot() {
     return {
-      buques: buques.map(b=>({id:b.id,nombre:b.nombre,metros:b.metros,manga:b.manga,color:b.color,orientacion:b.orientacion,moves:b.moves||0,locked:b.locked,leftM:b.leftM})),
+      buques: buques.map(b=>({id:b.id,nombre:b.nombre,metros:b.metros,manga:b.manga,color:b.color,orientacion:b.orientacion,moves:b.moves||0,locked:b.locked,leftM:b.leftM,notas:b.notas||''})),
       cabos:  cabos.map(c=>({id:c.id,buqueId:c.buqueId,pctX:c.pctX,pctY:c.pctY,bitaNum:c.bitaNum})),
       contadores: { idCounter, caboCounter }
     };
@@ -2281,9 +2305,9 @@ window.DockSim = {
     buques.forEach(b=>{ b.el?.remove(); });
     cabos.forEach(c=>{ c.puntoEl?.remove(); c.lineaEl?.remove(); });
     buques=[]; cabos=[];
-    idCounter   = data.contadores?.idCounter   || 0;
-    caboCounter = data.contadores?.caboCounter || 0;
-    data.buques.forEach(d=>{
+    idCounter   = num(data.contadores?.idCounter);
+    caboCounter = num(data.contadores?.caboCounter);
+    data.buques.map(normalizarBuque).forEach(d=>{
       const escala=getEscala(),xPx=(d.leftM||0)*escala;
       const info={...d,manga:d.manga||35,moves:d.moves||0,x:xPx};
       const el=crearBuqueEl(info);
@@ -2295,12 +2319,12 @@ window.DockSim = {
     });
     generarBitas(); actualizarTabla();
     requestAnimationFrame(()=>requestAnimationFrame(()=>{
-      data.cabos.forEach(d=>{
+      data.cabos.map(normalizarCabo).forEach(d=>{
         const obj=buques.find(b=>b.id===d.buqueId);if(!obj)return;
         const bitaData=BITAS.find(b=>b.num===d.bitaNum);if(!bitaData)return;
         crearCabo(obj,d.pctX,d.pctY,d.bitaNum,d.id);
       });
-      actualizarTabla();
+      actualizarTabla(); guardarEstado(); mostrarSesionActiva(data.nombre);
       mostrarToast('✅ Sesión cargada');
     }));
   }
@@ -2339,6 +2363,7 @@ window.DockSim = {
       const fs=window.FirebaseSesiones;
       if(!fs){mostrarToast('⚠ Firebase no disponible');return;}
       const id=await fs.guardarSesion(nombre);
+      mostrarSesionActiva(nombre);
       cerrarModal('overlayGuardarSesion','modalGuardarSesion');
       const link=`${location.origin}${location.pathname}?sesion=${id}`;
       document.getElementById('linkSesionText').textContent=link;
@@ -2368,7 +2393,7 @@ window.DockSim = {
       sesionesCache=sesionesCache.concat(res.sesiones);
       hayMas=res.hayMas;
       renderLista();
-    }catch(e){document.getElementById('sesionesLista').innerHTML=`<div class="sesiones-loading">Error: ${e.message}</div>`;}
+    }catch(e){document.getElementById('sesionesLista').innerHTML=`<div class="sesiones-loading">Error: ${esc(e.message)}</div>`;}
     finally{cargando=false;}
   }
 
@@ -2385,19 +2410,19 @@ window.DockSim = {
     const visible=filtradas();
     if(visible.length===0&&!hayMas){lista.innerHTML='<div class="sesiones-loading">Sin resultados.</div>';return;}
     lista.innerHTML=visible.map(s=>`
-      <div class="sesion-item" data-id="${s.id}">
+      <div class="sesion-item" data-id="${esc(s.id)}">
         <div class="sesion-info">
-          <span class="sesion-nombre">${s.nombre}</span>
-          <span class="sesion-meta">${s.fechaStr} · ${s.buques?.length||0} buque${s.buques?.length!==1?'s':''}</span>
-          <span class="sesion-buques">${(s.buques||[]).map(b=>`<span class="sesion-badge" style="border-color:${b.color};background:${b.color}22">${b.nombre} · ${b.metros}m · ${b.moves||0} mov</span>`).join('')}</span>
+          <span class="sesion-nombre">${esc(s.nombre)}</span>
+          <span class="sesion-meta">${esc(s.fechaStr)} · ${s.buques?.length||0} buque${s.buques?.length!==1?'s':''}</span>
+          <span class="sesion-buques">${(s.buques||[]).map(b=>`<span class="sesion-badge" style="border-color:${colorSeguro(b.color)};background:${colorSeguro(b.color)}22">${esc(b.nombre)} · ${num(b.metros)}m · ${num(b.moves)} mov</span>`).join('')}</span>
         </div>
         <div class="sesion-acciones">
-          <button class="btn-sesion-cargar" data-id="${s.id}">Cargar</button>
-          <button class="btn-sesion-link" data-id="${s.id}" title="Copiar link">🔗</button>
-          <button class="btn-sesion-eliminar" data-id="${s.id}" data-nombre="${s.nombre}" title="Eliminar">🗑</button>
+          <button class="btn-sesion-cargar" data-id="${esc(s.id)}">Cargar</button>
+          <button class="btn-sesion-link" data-id="${esc(s.id)}" title="Copiar link">🔗</button>
+          <button class="btn-sesion-eliminar" data-id="${esc(s.id)}" data-nombre="${esc(s.nombre)}" title="Eliminar">🗑</button>
         </div>
       </div>`).join('');
-    if(hayMas&&!filtroNombre&&!filtroFecha){
+    if(hayMas){
       lista.insertAdjacentHTML('beforeend',`<div class="sesiones-cargar-mas"><button id="btnCargarMas" class="btn-cargar-mas">Cargar más sesiones</button></div>`);
       document.getElementById('btnCargarMas')?.addEventListener('click',()=>cargarPagina(false));
     }
@@ -2419,7 +2444,7 @@ window.DockSim = {
       btn.addEventListener('click',()=>{
         const id=btn.dataset.id,nombre=btn.dataset.nombre;
         const item=btn.closest('.sesion-item');
-        item.innerHTML=`<div class="sesion-confirm-eliminar"><span>¿Eliminar <strong>${nombre}</strong>?</span><div class="sesion-confirm-btns"><button class="btn-danger-sm btn-confirm-si" data-id="${id}">Sí, eliminar</button><button class="btn-cancel-sm btn-confirm-no">Cancelar</button></div></div>`;
+        item.innerHTML=`<div class="sesion-confirm-eliminar"><span>¿Eliminar <strong>${esc(nombre)}</strong>?</span><div class="sesion-confirm-btns"><button class="btn-danger-sm btn-confirm-si" data-id="${esc(id)}">Sí, eliminar</button><button class="btn-cancel-sm btn-confirm-no">Cancelar</button></div></div>`;
         item.querySelector('.btn-confirm-no').addEventListener('click',renderLista);
         item.querySelector('.btn-confirm-si').addEventListener('click',async()=>{
           try{await window.FirebaseSesiones.eliminarSesion(id);sesionesCache=sesionesCache.filter(s=>s.id!==id);mostrarToast('🗑 Sesión eliminada');renderLista();}
