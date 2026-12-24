@@ -647,7 +647,7 @@ body[data-theme="schematic"] .muelle-zona-label,body[data-theme="carta"] .muelle
 
 /* Tráfico */
 .trafico{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
-.panel-trafico{position:absolute;top:14px;right:14px;z-index:20;width:240px;display:flex;flex-direction:column;gap:8px;padding:12px;background:var(--panel);border:1px solid var(--border-strong);border-radius:11px;box-shadow:var(--shadow);font-size:12px}
+.panel-trafico{max-height:calc(100% - 28px);overflow-y:auto;position:absolute;top:14px;right:14px;z-index:20;width:240px;display:flex;flex-direction:column;gap:8px;padding:12px;background:var(--panel);border:1px solid var(--border-strong);border-radius:11px;box-shadow:var(--shadow);font-size:12px}
 .panel-trafico[hidden]{display:none}
 .panel-trafico label{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--text-2)}
 .panel-trafico select{width:150px;background:var(--panel-2);border:1px solid var(--border);border-radius:6px;padding:4px}
@@ -655,6 +655,9 @@ body[data-theme="schematic"] .muelle-zona-label,body[data-theme="carta"] .muelle
 body[data-theme="console"] .panel-trafico button{color:#0b1218}
 .panel-trafico .trf-auto{justify-content:flex-start}
 @media screen and (max-width:820px){ .panel-trafico{position:fixed;top:64px;right:8px} .topbar .brand-text{display:none} }
+
+/* Una ventana cerrada no debe capturar clics (tenía campos invisibles activos) */
+.modal:not(.visible){visibility:hidden}
 
 /* En táctil (y al amarrar) la ficha flotante taparía las bitas */
 body.amarre-activo .panel-info-flotante{display:none}
@@ -819,6 +822,9 @@ body[data-theme="schematic"] .twk-slider{background:#e3e3e1}
       <button class="icon-btn" id="btnTrafico" title="Tráfico en el puerto" aria-label="Tráfico en el puerto">
         <svg viewBox="0 0 24 24"><path d="M3 15h18l-3 5H6z"/><path d="M7 15V9h8l2 6"/><path d="M11 9V5"/></svg>
       </button>
+      <button class="icon-btn" title="Versión clásica (R)" aria-label="Versión clásica" onclick="location.href='clasica.html'">
+        <svg viewBox="0 0 24 24"><path d="M4 8h14l-3-3M20 16H6l3 3"/></svg>
+      </button>
       <!-- Nuevo buque -->
       <button class="tb-primary" id="btnAgregarBuque">
         <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
@@ -840,12 +846,15 @@ body[data-theme="schematic"] .twk-slider{background:#e3e3e1}
 
       <div class="panel-trafico" id="panelTrafico" hidden>
         <b>Tráfico en el puerto</b>
-        <label>Barco<select id="trfTipo"><option value="amarillo">Práctico amarillo</option><option value="naranja">Práctico naranja</option><option value="rojo">Práctico rojo</option><option value="remolcador">Remolcador</option><option value="azar">Al azar</option></select></label>
+        <label>Barco<select id="trfTipo"><option value="amarillo">Práctico amarillo</option><option value="naranja">Práctico naranja</option><option value="rojo">Práctico rojo</option><option value="remolcador">Remolcador</option><option value="francisco">Ferry Francisco (Buquebus)</option><option value="convoy">Container + 2 remolcadores</option><option value="azar">Al azar</option></select></label>
         <label>Sentido<select id="trfSentido"><option value="der">Hacia la derecha →</option><option value="izq">← Hacia la izquierda</option><option value="azar">Al azar</option></select></label>
         <label>Velocidad<select id="trfVelocidad"><option value="lenta">Lenta</option><option value="normal" selected>Normal</option><option value="rapida">Rápida</option></select></label>
         <label>Distancia<select id="trfDistancia"><option value="cerca">Cerca del muelle</option><option value="medio" selected>Media</option><option value="lejos">Lejos</option></select></label>
         <button id="trfPasar">Pasar ahora</button>
         <label class="trf-auto"><input type="checkbox" id="trfAuto"> Pasadas automáticas</label>
+        <b>Salida con remolcadores</b>
+        <label>Buque<select id="trfBuque"></select></label>
+        <button id="trfSacar">Sacar del muelle</button>
       </div>
 
       <!-- Zona principal: SVG cabos + buques + muelle -->
@@ -976,7 +985,7 @@ body[data-theme="schematic"] .twk-slider{background:#e3e3e1}
     <div class="statusbar-r">
       <span><kbd>Ctrl</kbd> + clic = amarrar</span>
       <span><kbd>2×clic</kbd> = editar</span>
-      <span><kbd>R</kbd> = realista</span>
+      <span><kbd>R</kbd> = versión clásica</span>
       <span><kbd>T</kbd> = tema</span>
     </div>
   </footer>
@@ -1047,7 +1056,7 @@ body[data-theme="schematic"] .twk-slider{background:#e3e3e1}
       </div>
       <div class="field-group">
         <label class="field-label">Manga (m)</label>
-        <input class="field-input" type="number" id="inp-manga" placeholder="35" min="8" max="70" />
+        <input class="field-input" type="number" id="inp-manga" placeholder="30" min="8" max="70" />
       </div>
     </div>
     <div class="field-group">
@@ -1336,9 +1345,9 @@ function altoBuque(manga){ return Math.max(34,Math.round(manga*getEscala()*1.6))
 
 function mangaPorDefecto(m){
   m=parseFloat(m)||0;
-  if(m<=120) return 25;
-  if(m<=200) return 30;
-  return 35;
+  if(m<=100) return 20;
+  if(m<=150) return 25;
+  return 30;
 }
 
 /* ============================================================
@@ -2096,6 +2105,7 @@ function aplicarCambioBanda(){
 }
 
 function abrirModalEditar(obj){
+  if(obj.zarpando) return;
   objEditando=obj;
   const overlay=document.getElementById('overlayEditar'),
         modal=document.getElementById('modalEditar'),
@@ -2171,6 +2181,13 @@ function abrirModalEditar(obj){
   });
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modal.classList.contains('visible'))cerrar();});
 })();
+
+function retirarBuque(obj){
+  cabos.filter(c=>c.buqueId===obj.id).forEach(c=>{c.puntoEl?.remove();c.lineaEl?.remove();});
+  cabos=cabos.filter(c=>c.buqueId!==obj.id);
+  obj.el.remove(); buques=buques.filter(b=>b.id!==obj.id);
+  actualizarTabla(); guardarEstado(); mostrarToast(`${obj.nombre} zarpó`);
+}
 
 (function initModalConfirmBanda(){
   const modal=document.getElementById('modalConfirmBanda');
@@ -2368,12 +2385,8 @@ window.addEventListener('resize',()=>{
    TWEAKS: temas + realista (teclas rápidas)
 ============================================================ */
 document.addEventListener('keydown',e=>{
-  if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA') return;
-  if(e.key==='r'||e.key==='R'){
-    const cur=document.body.dataset.realistic==='true';
-    document.body.dataset.realistic=String(!cur);
-    mostrarToast(cur?'Vista plana':'Vista realista');
-  }
+  if(['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey) return;
+  if(e.key==='r'||e.key==='R') location.href='clasica.html';
   if(e.key==='t'||e.key==='T'){
     const themes=['console','carta','schematic'];
     const i=themes.indexOf(document.body.dataset.theme);
@@ -2732,7 +2745,7 @@ window.addEventListener('load',()=>{
     float brazo=lado-(b.w*.35+desde*.30);                       // ola en V
     float onda=sin(brazo*.42)*exp(-brazo*brazo/(b.w*b.w*.5))*caida;
     float ancho=b.w*.32+max(atras,0.)*.06;
-    float espuma=exp(-lado*lado/(ancho*ancho))*exp(-max(atras,0.)/(b.w*7.))*step(b.w*.9,atras);
+    float espuma=exp(-lado*lado/(ancho*ancho))*exp(-max(atras,0.)/(b.w*7.))*smoothstep(b.w*.6,b.w*1.4,atras);
     espuma+=exp(-brazo*brazo/(b.w*b.w*.03))*caida*.7;
     return vec2(onda*1.3,espuma)*smoothstep(-b.w*1.75,-b.w*.7,atras);
   }
@@ -2794,7 +2807,7 @@ window.addEventListener('load',()=>{
     gl.uniform3fv(U.hondo,hondo); gl.uniform3fv(U.claro,claro); gl.uniform3fv(U.cielo,cielo); gl.uniform3fv(U.sol,sol);
     naves.fill(0);
     const k=w/canvas.clientWidth;
-    (window.TraficoActivo||[]).slice(0,3).forEach((b,i)=>naves.set([b.x*k,h-b.y*k,b.dir,b.manga*k],i*4));
+    (window.TraficoActivo||[]).flatMap(b=>b.estelas||[b]).slice(0,3).forEach((b,i)=>naves.set([b.x*k,h-b.y*k,b.dir,b.manga*k],i*4));
     gl.uniform4fv(U.nave,naves);
     gl.drawArrays(gl.TRIANGLES,0,3);
   }
@@ -2806,8 +2819,8 @@ window.addEventListener('load',()=>{
 })();
 </script>
 
-<script src="cascos.js?v=2"></script>
-<script src="trafico.js?v=2"></script>
+<script src="cascos.js?v=4"></script>
+<script src="trafico.js?v=4"></script>
 
 <!-- Firebase (módulo ES externo — igual que en index.html) -->
 <script type="module" src="firebase.js"></script>
