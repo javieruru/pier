@@ -14,7 +14,7 @@
   const lienzo=document.getElementById('trafico');
   const ctx=lienzo.getContext('2d');
   const quieto=matchMedia('(prefers-reduced-motion: reduce)');
-  let barcos=[],gotas=[],antes=0,proximo=8;
+  let barcos=[],gotas=[],espera=[],antes=0,proximo=8;
   window.TraficoActivo=barcos; // lo lee el agua para dibujar las estelas
 
   let auto=true;
@@ -27,17 +27,42 @@
     return distancia==='lejos'?lejos:distancia==='cerca'?cerca:(lejos+cerca)/2;
   }
 
+  // ¿Llegarían a pisarse en algún momento si "n" sale por la altura y?
+  function chocan(n,y){
+    return barcos.some(b=>{
+      if(Math.abs(b.y0-y)>=(b.manga+n.manga)/2+24) return false;
+      const minimo=(b.largo+n.largo)/2+60, fin=zona.clientWidth+b.largo*4;
+      for(let t=0;t<40;t+=.1){
+        const bx=b.x+b.dir*b.v*t;
+        if(b.dir>0?bx>fin:bx<-b.largo*4) return false;
+        if(Math.abs(bx-(n.x+n.dir*n.v*t))<minimo) return true;
+      }
+      return false;
+    });
+  }
+
+  // Lo lanza por el carril pedido o, si está ocupado, por otro libre
+  function lanzar(n){
+    if(barcos.length>=3) return false; // el agua dibuja hasta 3 estelas
+    const orden=[n.distancia,...['lejos','medio','cerca'].filter(d=>d!==n.distancia)];
+    const y=orden.map(carril).find(y=>!chocan(n,y));
+    if(y===undefined) return false;
+    n.y=n.y0=y; barcos.push(n); return true;
+  }
+
   function pasar({tipo,sentido,velocidad,distancia}){
     const azar=a=>a[Math.floor(Math.random()*a.length)];
     if(tipo==='azar') tipo=azar(['amarillo','naranja','rojo','remolcador']);
     if(sentido==='azar') sentido=azar(['der','izq']);
-    if(barcos.length>=3) barcos.shift();
     const t=TIPOS[tipo], escala=document.getElementById('zonaBuques').clientWidth/616.07;
     const largo=Math.max(tipo==='remolcador'?110:66,t.metros*escala*2.6);
     const dir=sentido==='izq'?-1:1;
-    barcos.push({t,tipo,dir,largo,manga:largo*(tipo==='remolcador'?.36:.29),
-      x:dir>0?-largo:zona.clientWidth+largo, y:carril(distancia), y0:carril(distancia),
-      v:VELOCIDAD[velocidad]*(tipo==='remolcador'?.6:1), fase:Math.random()*7});
+    const n={t,tipo,dir,largo,distancia,manga:largo*(tipo==='remolcador'?.36:.29),
+      x:dir>0?-largo:zona.clientWidth+largo,
+      v:VELOCIDAD[velocidad]*(tipo==='remolcador'?.6:1), fase:Math.random()*7};
+    if(lanzar(n)) return true;
+    if(espera.length<3) espera.push(n); // sale cuando haya lugar
+    return false;
   }
 
   function forma(l,m,k){
@@ -109,7 +134,8 @@
     if(lienzo.width!==Math.round(w*dpr)||lienzo.height!==Math.round(h*dpr)){lienzo.width=w*dpr;lienzo.height=h*dpr;}
     ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
 
-    if(auto&&!quieto.matches){
+    if(espera.length&&lanzar(espera[0])) espera.shift();
+    if(auto&&!quieto.matches&&!espera.length){
       proximo-=dt;
       if(proximo<=0){
         // el remolcador aparece cada tanto
@@ -140,7 +166,8 @@
   boton.addEventListener('click',()=>{panel.hidden=!panel.hidden;});
   document.addEventListener('keydown',e=>{if(e.key==='Escape')panel.hidden=true;});
   document.getElementById('trfPasar').addEventListener('click',()=>{
-    pasar({tipo:valor('trfTipo'),sentido:valor('trfSentido'),velocidad:valor('trfVelocidad'),distancia:valor('trfDistancia')});
+    const salio=pasar({tipo:valor('trfTipo'),sentido:valor('trfSentido'),velocidad:valor('trfVelocidad'),distancia:valor('trfDistancia')});
+    if(!salio) mostrarToast('Paso ocupado: sale en cuanto se libere');
   });
   const check=document.getElementById('trfAuto');
   check.checked=auto;

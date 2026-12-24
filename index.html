@@ -684,16 +684,16 @@ body.amarre-activo .panel-info-flotante{display:none}
 /* ============= ZONA IMPRESIÓN ============= */
 #printZone{display:none;font-family:'Inter','Segoe UI',sans-serif;background:#fff;color:#111}
 .pz-header{display:flex;align-items:center;justify-content:space-between;padding:12px 20px;
-  background:#0b1218;color:#d6e6ef;border-bottom:3px solid #54e0c4}
+  background:#fff;color:#111;border-bottom:3px solid #54e0c4}
 .pz-brand-block{display:flex;align-items:center;gap:12px}
 .pz-brand-mark{width:30px;height:30px;border-radius:7px;background:linear-gradient(135deg,#54e0c4,#39c2ff);
   display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;
   font-weight:700;font-size:13px;color:#0b1218;flex-shrink:0}
-.pz-brand-name{font-size:15px;font-weight:700;letter-spacing:-.01em;color:#d6e6ef}
-.pz-brand-sub{font-size:9px;letter-spacing:.16em;color:rgba(214,230,239,.5);text-transform:uppercase;font-family:'JetBrains Mono',monospace;margin-top:2px}
+.pz-brand-name{font-size:15px;font-weight:700;letter-spacing:-.01em;color:#111}
+.pz-brand-sub{font-size:9px;letter-spacing:.16em;color:#5a6b75;text-transform:uppercase;font-family:'JetBrains Mono',monospace;margin-top:2px}
 .pz-meta{text-align:right}
-.pz-fecha{font-family:'JetBrains Mono',monospace;font-size:10.5px;color:rgba(214,230,239,.85);font-weight:600}
-.pz-stats{font-family:'JetBrains Mono',monospace;font-size:9px;color:rgba(214,230,239,.5);margin-top:3px}
+.pz-fecha{font-family:'JetBrains Mono',monospace;font-size:10.5px;color:#111;font-weight:600}
+.pz-stats{font-family:'JetBrains Mono',monospace;font-size:9px;color:#5a6b75;margin-top:3px}
 .pz-canvas-wrap{width:100%;line-height:0;background:#e4f0f8}
 .pz-canvas-wrap canvas{width:100% !important;height:auto !important;display:block}
 .pz-tabla-wrap{padding:10px 18px 6px}
@@ -714,7 +714,7 @@ body.amarre-activo .panel-info-flotante{display:none}
   .twk-panel{display:none !important}
   .panel-flotante{display:none !important}
   .panel-info-flotante{display:none !important}
-  .overlay,.modal{display:none !important}
+  .overlay,.modal,.toast,.panel-trafico{display:none !important}
   #printZone{display:block !important;width:100%;background:#fff}
 }
 
@@ -2216,7 +2216,7 @@ function renderizarCanvas(){
   const muelleR=muelle.getBoundingClientRect();
   const escala=getEscala();
   const alturaMaxBuque=buques.reduce((max,obj)=>Math.max(max,Math.max(30,Math.round(obj.manga*escala))),60);
-  const aguaVisible=alturaMaxBuque+40;
+  const aguaVisible=Math.max(alturaMaxBuque+110,Math.round(zonaR.width*.2));
   const muelleH=muelleR.height;
   const W=Math.round(zonaR.width);
   const DPR=2;
@@ -2755,7 +2755,7 @@ window.addEventListener('load',()=>{
     col+=sol*brillo*.30*fuerza;
     col+=cielo*smoothstep(.42,.75,h)*.14*fuerza;  // crestas
     col=mix(col,hondo,smoothstep(.55,1.,uv.y)*.35);
-    col+=(claro*.6+cielo*.4)*est.x*.45;
+    col*=1.+clamp(est.x,-1.,1.)*.28;   // sin negativos: evita manchas negras
     float grano=ruido(gl_FragCoord.xy*.22+vec2(t*3.,-t*2.))*.6+ruido(gl_FragCoord.xy*.55-t*4.)*.4;
     col=mix(col,vec3(.90,.97,1.),clamp(est.y*smoothstep(.25,.8,grano)*1.25,0.,.85));
     gl_FragColor=vec4(col,1.);
