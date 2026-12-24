@@ -27,25 +27,14 @@
     return distancia==='lejos'?lejos:distancia==='cerca'?cerca:(lejos+cerca)/2;
   }
 
-  // ¿Llegarían a pisarse en algún momento si "n" sale por la altura y?
-  function chocan(n,y){
-    return barcos.some(b=>{
-      if(Math.abs(b.y0-y)>=(b.manga+n.manga)/2+24) return false;
-      const minimo=(b.largo+n.largo)/2+60, fin=zona.clientWidth+b.largo*4;
-      for(let t=0;t<40;t+=.1){
-        const bx=b.x+b.dir*b.v*t;
-        if(b.dir>0?bx>fin:bx<-b.largo*4) return false;
-        if(Math.abs(bx-(n.x+n.dir*n.v*t))<minimo) return true;
-      }
-      return false;
-    });
-  }
+  // Un solo barco por carril hasta que sale de pantalla: así nunca se cruzan
+  const ocupado=(n,y)=>barcos.some(b=>Math.abs(b.y0-y)<(b.manga+n.manga)/2+24);
 
   // Lo lanza por el carril pedido o, si está ocupado, por otro libre
   function lanzar(n){
     if(barcos.length>=3) return false; // el agua dibuja hasta 3 estelas
     const orden=[n.distancia,...['lejos','medio','cerca'].filter(d=>d!==n.distancia)];
-    const y=orden.map(carril).find(y=>!chocan(n,y));
+    const y=orden.map(carril).find(y=>!ocupado(n,y));
     if(y===undefined) return false;
     n.y=n.y0=y; barcos.push(n); return true;
   }
