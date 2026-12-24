@@ -189,12 +189,7 @@ body[data-theme="schematic"] .tb-primary{color:#fff;background:#111;border-radiu
     radial-gradient(ellipse at 20% 20%, color-mix(in oklab, var(--water-2) 70%, transparent), transparent 60%),
     linear-gradient(180deg,var(--water-1) 0%,var(--water-2) 100%);
 }
-body[data-realistic="true"] .water-layer::after{
-  content:'';position:absolute;inset:0;
-  background:repeating-linear-gradient(180deg,transparent 0,transparent 36px,rgba(255,255,255,.06) 36px,rgba(255,255,255,.06) 38px);
-  animation:wavemove 7s linear infinite;pointer-events:none;
-}
-@keyframes wavemove{from{background-position:0 0}to{background-position:0 38px}}
+.water-canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 
 /* GRID OVERLAY (schematic) */
 body[data-theme="schematic"] .canvas-wrap::before,
@@ -349,7 +344,7 @@ body.ctrl-mode .buque:hover .buque-casco{outline:2px dashed rgba(255,255,255,.8)
 body[data-theme="schematic"] .buque-popa-line{background:rgba(0,0,0,.4)}
 .buque-texto{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;pointer-events:none;padding:0 14% 0 28%}
 .buque.babor .buque-texto{padding:0 28% 0 14%}
-.buque-nombre{font-family:var(--font-display,'Inter'),sans-serif;font-size:11px;font-weight:800;color:rgba(255,255,255,.97);letter-spacing:.07em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;text-shadow:0 1px 5px rgba(0,0,0,.55);text-transform:uppercase}
+.buque-nombre{font-family:var(--font-display,'Inter'),sans-serif;padding:0 2px;font-size:11px;font-weight:800;color:rgba(255,255,255,.97);letter-spacing:.07em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;text-shadow:0 1px 5px rgba(0,0,0,.55);text-transform:uppercase}
 body[data-theme="carta"] .buque-nombre{font-family:'Fraunces',serif;font-style:italic;font-weight:600;letter-spacing:.01em;text-transform:none}
 body[data-theme="schematic"] .buque-nombre{color:var(--text)}
 .buque-metros{font-family:var(--font-mono);font-size:9px;color:rgba(255,255,255,.62);margin-top:2px;text-shadow:0 1px 3px rgba(0,0,0,.4)}
@@ -632,6 +627,27 @@ body[data-theme="schematic"] .muelle-zona-label,body[data-theme="carta"] .muelle
 .ship-row-acciones button{width:32px;height:28px;border:1px solid var(--border);border-radius:6px;color:var(--text-2)}
 .ship-row-acciones button:hover{background:var(--panel-2);color:var(--text)}
 
+.pif-header .pif-icon{font-size:0;flex-shrink:0}
+
+/* Buques vistos desde arriba */
+.buque .buque-casco,body[data-theme] .buque .buque-casco{background:none !important;border:none;box-shadow:none;overflow:visible;filter:drop-shadow(0 6px 7px rgba(0,0,0,.45))}
+.buque:hover .buque-casco,body[data-theme] .buque:hover .buque-casco{box-shadow:none;filter:drop-shadow(0 6px 7px rgba(0,0,0,.45)) brightness(1.1)}
+.casco-top{position:absolute;inset:0;width:100%;height:100%}
+.buque-texto,.buque.babor .buque-texto{inset:auto;left:50%;top:50%;transform:translate(-50%,-50%);max-width:80%;padding:2px 9px;border-radius:5px;background:rgba(8,14,20,.68)}
+.buque-nombre,body[data-theme] .buque-nombre{color:#fff}
+.buque-metros,body[data-theme] .buque-metros{color:rgba(255,255,255,.75);white-space:nowrap}
+
+/* Tráfico */
+.trafico{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
+.panel-trafico{position:absolute;top:14px;right:14px;z-index:20;width:240px;display:flex;flex-direction:column;gap:8px;padding:12px;background:var(--panel);border:1px solid var(--border-strong);border-radius:11px;box-shadow:var(--shadow);font-size:12px}
+.panel-trafico[hidden]{display:none}
+.panel-trafico label{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--text-2)}
+.panel-trafico select{width:150px;background:var(--panel-2);border:1px solid var(--border);border-radius:6px;padding:4px}
+.panel-trafico button{background:var(--accent);color:#fff;font-weight:700;border-radius:7px;padding:8px}
+body[data-theme="console"] .panel-trafico button{color:#0b1218}
+.panel-trafico .trf-auto{justify-content:flex-start}
+@media screen and (max-width:820px){ .panel-trafico{position:fixed;top:64px;right:8px} .topbar .brand-text{display:none} }
+
 /* En táctil (y al amarrar) la ficha flotante taparía las bitas */
 body.amarre-activo .panel-info-flotante{display:none}
 @media (hover:none){ .panel-info-flotante{display:none} }
@@ -792,6 +808,9 @@ body[data-theme="schematic"] .twk-slider{background:#e3e3e1}
       <button class="icon-btn" id="btnImprimir" title="Imprimir / PDF">
         <svg viewBox="0 0 24 24"><path d="M7 9V4h10v5"/><rect x="4" y="9" width="16" height="8" rx="1"/><path d="M7 14h10v6H7z"/></svg>
       </button>
+      <button class="icon-btn" id="btnTrafico" title="Tráfico en el puerto" aria-label="Tráfico en el puerto">
+        <svg viewBox="0 0 24 24"><path d="M3 15h18l-3 5H6z"/><path d="M7 15V9h8l2 6"/><path d="M11 9V5"/></svg>
+      </button>
       <!-- Nuevo buque -->
       <button class="tb-primary" id="btnAgregarBuque">
         <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
@@ -811,10 +830,21 @@ body[data-theme="schematic"] .twk-slider{background:#e3e3e1}
       </div>
 
 
+      <div class="panel-trafico" id="panelTrafico" hidden>
+        <b>Tráfico en el puerto</b>
+        <label>Barco<select id="trfTipo"><option value="amarillo">Práctico amarillo</option><option value="naranja">Práctico naranja</option><option value="rojo">Práctico rojo</option><option value="remolcador">Remolcador</option><option value="azar">Al azar</option></select></label>
+        <label>Sentido<select id="trfSentido"><option value="der">Hacia la derecha →</option><option value="izq">← Hacia la izquierda</option><option value="azar">Al azar</option></select></label>
+        <label>Velocidad<select id="trfVelocidad"><option value="lenta">Lenta</option><option value="normal" selected>Normal</option><option value="rapida">Rápida</option></select></label>
+        <label>Distancia<select id="trfDistancia"><option value="cerca">Cerca del muelle</option><option value="medio" selected>Media</option><option value="lejos">Lejos</option></select></label>
+        <button id="trfPasar">Pasar ahora</button>
+        <label class="trf-auto"><input type="checkbox" id="trfAuto"> Pasadas automáticas</label>
+      </div>
+
       <!-- Zona principal: SVG cabos + buques + muelle -->
       <div class="zona-principal" id="zonaPrincipal">
         <svg class="svg-cabos" id="svgCabos" xmlns="http://www.w3.org/2000/svg"></svg>
-        <div class="water-layer"></div>
+        <div class="water-layer"><canvas class="water-canvas" id="waterCanvas" aria-hidden="true"></canvas></div>
+        <canvas class="trafico" id="trafico" aria-hidden="true"></canvas>
         <div class="zona-buques" id="zonaBuques"></div>
         <div class="muelle" id="muelle">
           <div class="muelle-agua-top"></div>
@@ -1418,7 +1448,7 @@ function mostrarInfoBuque(obj, e){
     <div class="pif-row"><span class="pif-label">Cabos</span><span class="pif-value" style="font-size:10px;line-height:1.6">${cabosStr}</span></div>
     <div class="pif-hint">Doble clic = editar · Ctrl+clic = amarrar</div>`;
   panelIF.classList.add('visible');
-  if(e) posicionarTooltipArriba(e);
+  posicionarFichaBuque(obj,e);
 }
 
 function mostrarInfoBita(b){
@@ -1435,19 +1465,29 @@ function mostrarInfoBita(b){
     <div class="pif-divider"></div>
     <div class="pif-row"><span class="pif-label">Cabos</span><span class="pif-value" style="font-size:10px">${str}</span></div>`;
   panelIF.classList.add('visible');
+  const el=document.querySelector(`.bita[data-num="${b.num}"]`);
+  if(el){const r=el.getBoundingClientRect();posicionarFicha(r.left+r.width/2,{top:r.top,left:r.left,right:r.right});}
 }
 
-function posicionarTooltipArriba(e){
-  // Posiciona el tooltip arriba del cursor, nunca tapando el buque
-  const w=panelIF.offsetWidth||240, h=panelIF.offsetHeight||160;
-  let x=e.clientX - w/2;
-  let y=e.clientY - h - 14;
-  // Clamp horizontal
-  x=Math.max(8, Math.min(x, window.innerWidth-w-8));
-  // Si no cabe arriba, va abajo
-  if(y<8) y=e.clientY+14;
+// Coloca la ficha sin tapar buques: arriba de ellos o, si no entra, sobre el panel lateral.
+function posicionarFicha(cx, ancla){
+  const w=panelIF.offsetWidth||240, h=panelIF.offsetHeight||160, gap=12;
+  const limitar=v=>Math.max(8,Math.min(v,window.innerWidth-w-8));
+  let x=limitar(cx-w/2);
+  // Borde superior más alto entre el ancla y los buques que quedan debajo de la ficha
+  const techo=buques.map(b=>b.el.getBoundingClientRect())
+    .filter(r=>r.right>x&&r.left<x+w)
+    .reduce((t,r)=>Math.min(t,r.top),ancla.top);
+  let y=techo-h-gap-(ancla.nota?22:0);
+  // Sin lugar arriba: va sobre el panel lateral, donde no hay buques
+  if(y<8){ x=window.innerWidth-w-8; y=Math.max(8,Math.min(64,window.innerHeight-h-8)); }
   panelIF.style.left=x+'px';
   panelIF.style.top=y+'px';
+}
+function posicionarFichaBuque(obj,e){
+  const r=obj.el.getBoundingClientRect();
+  posicionarFicha(e?e.clientX:r.left+r.width/2,
+    {top:r.top,left:r.left,right:r.right,nota:!!obj.notas});
 }
 
 function ocultarInfoPanel(){ pifTimer=setTimeout(()=>panelIF.classList.remove('visible'),120); }
@@ -1511,14 +1551,11 @@ function buildCasillas(){
 }
 
 function buqueHTML(info){
-  const grad=`linear-gradient(160deg,${info.color} 0%,${darken(info.color,22)} 100%)`;
   const notaHTML=info.notas?`<div class="buque-nota">📝 ${esc(info.notas)}</div>`:'';
   return `
     ${notaHTML}
-    <div class="buque-casco" style="background:${grad}">
-      <div class="buque-casilleria">${buildCasillas()}</div>
-      <div class="buque-puente"><div class="buque-puente-ventana"></div></div>
-      <div class="buque-popa-line"></div>
+    <div class="buque-casco">
+      <canvas class="casco-top" aria-hidden="true" data-color="${info.color}" data-banda="${info.orientacion}" data-semilla="${esc(info.nombre)}${info.metros}"></canvas>
       <div class="buque-texto">
         <div class="buque-nombre">${esc(info.nombre)}</div>
         <div class="buque-metros">${info.metros}m · ${info.manga}m manga · ${info.moves||0} moves</div>
@@ -1652,7 +1689,7 @@ function iniciarDrag(obj){
 function iniciarHoverInfo(obj){
   const el=obj.el;
   el.addEventListener('mouseenter',e=>{clearTimeout(pifTimer);mostrarInfoBuque(obj,e);});
-  el.addEventListener('mousemove',e=>{if(panelIF.classList.contains('visible'))posicionarTooltipArriba(e);});
+  el.addEventListener('mousemove',e=>{if(panelIF.classList.contains('visible'))posicionarFichaBuque(obj,e);});
   el.addEventListener('mouseleave',ocultarInfoPanel);
 }
 
@@ -2194,24 +2231,17 @@ function renderizarCanvas(){
   buques.forEach(obj=>{
     const buqueW=obj.metros*escala,buqueH=Math.max(30,Math.round(obj.manga*escala));
     const x=(obj.leftM||0)*escala,y=aguaVisible-buqueH,r=Math.min(buqueH/2,buqueW*0.12);
-    ctx.shadowColor='rgba(0,0,0,0.28)';ctx.shadowBlur=10;ctx.shadowOffsetY=4;
-    function cascoPath(){ctx.beginPath();if(obj.orientacion==='babor'){ctx.moveTo(x+buqueW,y);ctx.lineTo(x+r,y);ctx.arc(x+r,y+buqueH/2,r,Math.PI*1.5,Math.PI*0.5,true);ctx.lineTo(x+buqueW,y+buqueH);}else{ctx.moveTo(x,y);ctx.lineTo(x+buqueW-r,y);ctx.arc(x+buqueW-r,y+buqueH/2,r,Math.PI*1.5,Math.PI*0.5,false);ctx.lineTo(x,y+buqueH);}ctx.closePath();}
-    cascoPath();
-    const grad=ctx.createLinearGradient(x,y,x+buqueW,y+buqueH);
-    grad.addColorStop(0,lighten(obj.color,30));grad.addColorStop(1,lighten(obj.color,10));
-    ctx.fillStyle=grad;ctx.fill();
-    cascoPath();ctx.strokeStyle=darken(obj.color,35);ctx.lineWidth=2.5;ctx.stroke();
-    ctx.shadowColor='transparent';ctx.shadowBlur=0;ctx.shadowOffsetY=0;
-    ctx.save();cascoPath();ctx.clip();
-    const casW=buqueW*0.20,casX=obj.orientacion==='babor'?x+buqueW-casW-6:x+6;
-    ctx.fillStyle='rgba(0,0,0,0.18)';ctx.fillRect(casX,y+buqueH*0.15,casW,buqueH*0.7);
-    const pteW=buqueW*0.09,pteX=obj.orientacion==='babor'?x+6:x+buqueW-pteW-6;
-    ctx.fillStyle='rgba(0,0,0,0.22)';ctx.fillRect(pteX,y+buqueH*0.18,pteW,buqueH*0.64);
-    ctx.fillStyle='rgba(255,235,100,0.85)';ctx.fillRect(pteX+pteW*0.25,y+buqueH*0.38,pteW*0.5,buqueH*0.18);
+    ctx.save();ctx.translate(x,y);
+    Cascos.dibujar(ctx,buqueW,buqueH,{color:obj.color,banda:obj.orientacion,semilla:obj.nombre+obj.metros});
+    ctx.restore();
+    ctx.save();
     const fontSize=Math.max(9,Math.min(14,buqueH*0.22));
     ctx.fillStyle='rgba(255,255,255,0.95)';ctx.font=`bold ${fontSize}px Syne,Inter,sans-serif`;
     ctx.textAlign='center';ctx.textBaseline='middle';ctx.shadowColor='rgba(0,0,0,0.45)';ctx.shadowBlur=3;
-    ctx.fillText(obj.nombre,x+buqueW/2,y+buqueH/2-fontSize*0.4);
+    ctx.shadowBlur=0;ctx.fillStyle='rgba(8,14,20,.66)';
+    const anchoTxt=Math.min(buqueW*.8,Math.max(ctx.measureText(obj.nombre).width+20,fontSize*11));
+    ctx.fillRect(x+(buqueW-anchoTxt)/2,y+buqueH/2-fontSize*1.1,anchoTxt,fontSize*2.2);
+    ctx.fillStyle='#fff';ctx.fillText(obj.nombre,x+buqueW/2,y+buqueH/2-fontSize*0.4);
     const subSize=Math.max(7,fontSize*0.7);ctx.font=`${subSize}px "JetBrains Mono",monospace`;
     ctx.fillStyle='rgba(255,255,255,0.62)';ctx.fillText(`${obj.metros}m · ${obj.manga}m manga · ${obj.moves||0} moves`,x+buqueW/2,y+buqueH/2+subSize);
     ctx.shadowBlur=0;ctx.restore();
@@ -2665,6 +2695,111 @@ window.addEventListener('load',()=>{
   });
 })();
 </script>
+
+<!-- Agua animada (WebGL). Si no hay WebGL queda el degradado CSS -->
+<script>
+(function initAgua(){
+  const canvas=document.getElementById('waterCanvas');
+  const gl=canvas.getContext('webgl',{antialias:false,alpha:false});
+  if(!gl){canvas.remove();return;}
+  // [fondo profundo, fondo claro, reflejo del cielo, brillo del sol, intensidad]
+  const TEMAS={
+    console:  [[.020,.090,.135],[.045,.205,.270],[.22,.45,.56],[.75,.93,1.0],1.0],
+    carta:    [[.660,.765,.705],[.790,.860,.790],[.93,.96,.90],[1.0,.99,.92],.6],
+    schematic:[[.845,.885,.915],[.925,.945,.960],[1.0,1.0,1.0],[1.0,1.0,1.0],.45]
+  };
+  const VS='attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
+  const FS=`
+  precision mediump float;
+  uniform vec2 res; uniform float t,fuerza;
+  uniform vec3 hondo,claro,cielo,sol;
+  uniform vec4 nave[3];   // x, y, sentido, manga (en píxeles del lienzo)
+  // devuelve (oleaje, espuma) de la estela
+  vec2 estela(vec4 b,vec2 c){
+    if(b.w<=0.) return vec2(0.);
+    float atras=-(c.x-b.x)*b.z, lado=abs(c.y-b.y);
+    if(atras<-b.w*1.8||atras>b.w*28.) return vec2(0.);
+    float desde=max(atras+b.w*1.4,0.);
+    float caida=exp(-desde/(b.w*11.));
+    float brazo=lado-(b.w*.35+desde*.30);                       // ola en V
+    float onda=sin(brazo*.42)*exp(-brazo*brazo/(b.w*b.w*.5))*caida;
+    float ancho=b.w*.32+max(atras,0.)*.06;
+    float espuma=exp(-lado*lado/(ancho*ancho))*exp(-max(atras,0.)/(b.w*7.))*step(b.w*.9,atras);
+    espuma+=exp(-brazo*brazo/(b.w*b.w*.03))*caida*.7;
+    return vec2(onda*1.3,espuma)*smoothstep(-b.w*1.75,-b.w*.7,atras);
+  }
+  float hash(vec2 p){p=fract(p*vec2(123.34,345.45));p+=dot(p,p+34.345);return fract(p.x*p.y);}
+  float ruido(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+    return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
+  float altura(vec2 p){
+    float h=0.;
+    h+=sin(dot(p,vec2(.21,1.0))*1.3+t*1.1+ruido(p*.45)*3.)*.34;
+    h+=sin(dot(p,vec2(-.48,.86))*2.2+t*1.5+ruido(p*.8)*3.)*.18;
+    h+=(ruido(p*2.1+vec2(t*.35,t*.55))-.5)*.55;
+    h+=(ruido(p*4.6-vec2(t*.60,-t*.40))-.5)*.10;
+    return h;
+  }
+  void main(){
+    vec2 uv=gl_FragCoord.xy/res;
+    float lejos=mix(.72,1.6,uv.y);               // olas más chicas hacia el fondo
+    vec2 p=vec2((gl_FragCoord.x-.5*res.x)*lejos,gl_FragCoord.y*lejos*1.8)/58.;
+    float e=.07,h=altura(p);
+    vec2 est=vec2(0.);
+    for(int i=0;i<3;i++) est+=estela(nave[i],gl_FragCoord.xy);
+    vec3 n=normalize(vec3(h-altura(p+vec2(e,0.)),h-altura(p+vec2(0.,e)),e*2.6));
+    vec3 luz=normalize(vec3(-.35,.55,.60)),vista=normalize(vec3(0.,-.45,.90));
+    float fres=pow(1.-max(dot(n,vista),0.),3.);
+    float brillo=pow(max(dot(reflect(-luz,n),vista),0.),90.);
+    vec3 col=mix(hondo,claro,clamp(.45+h*.75+(n.y)*.35,0.,1.));
+    col=mix(col,cielo,clamp(fres*1.6,0.,.65)*fuerza);
+    col+=sol*brillo*.30*fuerza;
+    col+=cielo*smoothstep(.42,.75,h)*.14*fuerza;  // crestas
+    col=mix(col,hondo,smoothstep(.55,1.,uv.y)*.35);
+    col+=(claro*.6+cielo*.4)*est.x*.45;
+    float grano=ruido(gl_FragCoord.xy*.22+vec2(t*3.,-t*2.))*.6+ruido(gl_FragCoord.xy*.55-t*4.)*.4;
+    col=mix(col,vec3(.90,.97,1.),clamp(est.y*smoothstep(.25,.8,grano)*1.25,0.,.85));
+    gl_FragColor=vec4(col,1.);
+  }`;
+  function shader(tipo,src){const s=gl.createShader(tipo);gl.shaderSource(s,src);gl.compileShader(s);return s;}
+  const prog=gl.createProgram();
+  gl.attachShader(prog,shader(gl.VERTEX_SHADER,VS));
+  gl.attachShader(prog,shader(gl.FRAGMENT_SHADER,FS));
+  gl.linkProgram(prog);
+  if(!gl.getProgramParameter(prog,gl.LINK_STATUS)){console.warn('Agua:',gl.getProgramInfoLog(prog));canvas.remove();return;}
+  gl.useProgram(prog);
+  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+  const loc=gl.getAttribLocation(prog,'p');
+  gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+  const u=n=>gl.getUniformLocation(prog,n);
+  const U={res:u('res'),t:u('t'),fuerza:u('fuerza'),hondo:u('hondo'),claro:u('claro'),cielo:u('cielo'),sol:u('sol'),nave:u('nave[0]')};
+  const naves=new Float32Array(12);
+  const quieto=matchMedia('(prefers-reduced-motion: reduce)');
+  let ultimo=0;
+  function dibujar(ms){
+    // 0.75 de resolución: se ve igual y gasta mucho menos
+    const w=Math.round(canvas.clientWidth*.75),h=Math.round(canvas.clientHeight*.75);
+    if(!w||!h)return;
+    if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;gl.viewport(0,0,w,h);}
+    const [hondo,claro,cielo,sol,fuerza]=TEMAS[document.body.dataset.theme]||TEMAS.console;
+    gl.uniform2f(U.res,w,h); gl.uniform1f(U.t,quieto.matches?0:ms/1000%3600); gl.uniform1f(U.fuerza,fuerza);
+    gl.uniform3fv(U.hondo,hondo); gl.uniform3fv(U.claro,claro); gl.uniform3fv(U.cielo,cielo); gl.uniform3fv(U.sol,sol);
+    naves.fill(0);
+    const k=w/canvas.clientWidth;
+    (window.TraficoActivo||[]).slice(0,3).forEach((b,i)=>naves.set([b.x*k,h-b.y*k,b.dir,b.manga*k],i*4));
+    gl.uniform4fv(U.nave,naves);
+    gl.drawArrays(gl.TRIANGLES,0,3);
+  }
+  function ciclo(ms){
+    if(ms-ultimo>=33){ultimo=ms;dibujar(ms);}   // ~30 fps
+    requestAnimationFrame(ciclo);
+  }
+  requestAnimationFrame(ciclo);
+})();
+</script>
+
+<script src="cascos.js"></script>
+<script src="trafico.js"></script>
 
 <!-- Firebase (módulo ES externo — igual que en index.html) -->
 <script type="module" src="firebase.js"></script>
